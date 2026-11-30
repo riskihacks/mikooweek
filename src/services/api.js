@@ -17,17 +17,44 @@ const postGAS = async (payload) => {
   return res.json()
 }
 
-const isExpired = (data, action) =>
-  data && data.statusCode === 401 && action !== 'login' && action !== 'verify-session'
+const isExpired = (data, action) => {
+  // Daftar actions yang butuh auth (hanya panggil forceLogout untuk ini)
+  const authRequiredActions = [
+    'getOrders', 'createOrder', 'updateOrder', 'deleteOrder',
+    'uploadFile', 'deleteFile', 'generateClaimCode',
+    'getAdmins', 'createAdmin', 'updateAdmin', 'deleteAdmin',
+    'getStatistics', 'getRecentOrders', 'getActivityLogs',
+    'updateSettings', 'changePassword'
+  ]
+  
+  return data && 
+         data.statusCode === 401 && 
+         action !== 'login' && 
+         action !== 'verify-session' &&
+         authRequiredActions.includes(action)
+}
 
 const forceLogout = (data) => {
   console.error('Sesi ditolak server:', data.reason)
-  toast.error(`Sesi ditolak server: ${data.reason || 'tidak diketahui'}. Silakan login ulang.`, { duration: 5000 })
-  setTimeout(() => {
+  
+  // Cek apakah user di halaman admin
+  const isAdminPage = window.location.pathname.startsWith('/doni/admin')
+  
+  // Hanya redirect kalau memang di halaman admin
+  if (isAdminPage) {
+    toast.error(`Sesi ditolak server: ${data.reason || 'tidak diketahui'}. Silakan login ulang.`, { duration: 5000 })
+    setTimeout(() => {
+      localStorage.removeItem(STORAGE_KEYS.SESSION_TOKEN)
+      localStorage.removeItem(STORAGE_KEYS.ADMIN_DATA)
+      if (!window.location.pathname.endsWith('/login')) {
+        window.location.href = '/doni/admin/login'
+      }
+    }, 2500)
+  } else {
+    // Kalau di halaman public, cuma clear localStorage tanpa redirect
     localStorage.removeItem(STORAGE_KEYS.SESSION_TOKEN)
     localStorage.removeItem(STORAGE_KEYS.ADMIN_DATA)
-    if (!window.location.pathname.endsWith('/login')) window.location.href = '/doni/admin/login'
-  }, 2500)
+  }
 }
 
 const callGAS = async (action, params = {}) => {
