@@ -751,60 +751,6 @@ function handleGetActivityLogs(params) {
   return { success: true, logs: logs, total: total };
 }
 
-function handleGetSettings() {
-  const out = {};
-  getRowsAsObjects(getSheet(getConfig().SHEETS.SETTINGS)).forEach(function (s) { 
-    let value = s.setting_value;
-    
-    // Jika file ada di Drive, convert ke URL download
-    if (typeof value === 'string' && value.startsWith('drive:')) {
-      const fileId = value.slice(6);
-      try {
-        const file = DriveApp.getFileById(fileId);
-        value = 'https://drive.google.com/uc?export=download&id=' + fileId;
-      } catch (e) {
-        Logger.log('File tidak ditemukan: ' + fileId);
-        value = ''; // File hilang dari Drive
-      }
-    }
-    
-    out[s.setting_key] = value;
-  });
-  return { success: true, settings: out };
-}
-
-function handleUpdateSettings(params) {
-  const denied = requireOwner(params); if (denied) return denied;
-  const settings = params.settings;
-  if (!settings || typeof settings !== 'object') return fail('Data pengaturan diperlukan');
-  const sheet = getSheet(getConfig().SHEETS.SETTINGS);
-  
-  withLock(function () {
-    Object.keys(settings).forEach(function (key) {
-      let value = settings[key];
-      
-      // Untuk file besar (music, background, logo), simpan ke Drive dan simpan ID nya
-      if (key === 'background_music_url' || key === 'custom_background' || key === 'custom_logo') {
-        if (value && value.length > 50000 && value.startsWith('data:')) {
-          // Upload ke Drive
-          try {
-            const fileId = uploadSettingFile(key, value, params._admin.username);
-            value = 'drive:' + fileId; // Simpan reference ke Drive
-          } catch (e) {
-            Logger.log('Upload to Drive gagal: ' + e);
-            // Fallback: tetap simpan sebagai base64 jika gagal
-          }
-        }
-      }
-      
-      const row = { setting_key: key, setting_value: value, updated_at: new Date(), updated_by: params._admin.username };
-      if (!updateRowById(sheet, 'setting_key', key, row)) insertRow(sheet, row);
-    });
-  });
-  logActivity(params._admin.admin_id, 'UPDATE_SETTINGS', '', 'Ubah pengaturan website');
-  return { success: true, message: 'Pengaturan berhasil disimpan' };
-}
-
 // Upload file setting (music, background, logo) ke Drive
 function uploadSettingFile(type, dataUrl, username) {
   const comma = dataUrl.indexOf('base64,');
@@ -859,6 +805,38 @@ function handleGetSettings() {
     out[s.setting_key] = value;
   });
   return { success: true, settings: out };
+}
+
+function handleUpdateSettings(params) {
+  const denied = requireOwner(params); if (denied) return denied;
+  const settings = params.settings;
+  if (!settings || typeof settings !== 'object') return fail('Data pengaturan diperlukan');
+  const sheet = getSheet(getConfig().SHEETS.SETTINGS);
+  
+  withLock(function () {
+    Object.keys(settings).forEach(function (key) {
+      let value = settings[key];
+      
+      // Untuk file besar (music, background, logo), simpan ke Drive dan simpan ID nya
+      if (key === 'background_music_url' || key === 'custom_background' || key === 'custom_logo') {
+        if (value && value.length > 50000 && value.startsWith('data:')) {
+          // Upload ke Drive
+          try {
+            const fileId = uploadSettingFile(key, value, params._admin.username);
+            value = 'drive:' + fileId; // Simpan reference ke Drive
+          } catch (e) {
+            Logger.log('Upload to Drive gagal: ' + e);
+            // Fallback: tetap simpan sebagai base64 jika gagal
+          }
+        }
+      }
+      
+      const row = { setting_key: key, setting_value: value, updated_at: new Date(), updated_by: params._admin.username };
+      if (!updateRowById(sheet, 'setting_key', key, row)) insertRow(sheet, row);
+    });
+  });
+  logActivity(params._admin.admin_id, 'UPDATE_SETTINGS', '', 'Ubah pengaturan website');
+  return { success: true, message: 'Pengaturan berhasil disimpan' };
 }
 
 // ───────────────────────────── 8. ROUTER (doGet / doPost) ─────────────────────────────
