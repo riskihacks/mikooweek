@@ -1,0 +1,111 @@
+﻿
+
+// ═══════════════════════════════════════════════════════════════════
+// 8. WEB APP ENTRY POINT (ROUTER) - JSONP SUPPORT FOR CORS BYPASS
+// ═══════════════════════════════════════════════════════════════════
+
+function doGet(e) {
+  const callback = e.parameter.callback;
+  const action = e.parameter.action;
+  
+  if (callback && action) {
+    try {
+      const params = {};
+      Object.keys(e.parameter).forEach(key => {
+        if (key !== 'callback' && key !== 'action') {
+          try {
+            params[key] = JSON.parse(e.parameter[key]);
+          } catch (err) {
+            params[key] = e.parameter[key];
+          }
+        }
+      });
+      params.action = action;
+      
+      const output = routeRequest(params);
+      const json = JSON.stringify(output);
+      
+      return ContentService.createTextOutput(callback + '(' + json + ')')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    } catch (error) {
+      const errorOutput = JSON.stringify({ success: false, message: error.toString() });
+      return ContentService.createTextOutput(callback + '(' + errorOutput + ')')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+  }
+  
+  return ContentService.createTextOutput(JSON.stringify({
+    status: 'ok',
+    message: 'MIKOWEEKS API is running',
+    version: '1.0.0',
+    usage: 'Use JSONP with callback parameter'
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const params = JSON.parse(e.postData.contents);
+    const output = routeRequest(params);
+    
+    return ContentService.createTextOutput(JSON.stringify(output))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    Logger.log('Error in doPost: ' + error.toString());
+    return ContentService.createTextOutput(JSON.stringify({
+      success: false,
+      message: 'Internal server error: ' + error.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function routeRequest(params) {
+  try {
+    const action = params.action;
+    const publicRoutes = ['login', 'getOrdersByUserId', 'validateClaim', 'getClaimStatus', 'getDownloadUrl'];
+    
+    if (!publicRoutes.includes(action)) {
+      if (!params.sessionToken || !verifySessionToken(params.sessionToken)) {
+        return { success: false, message: 'Unauthorized', statusCode: 401 };
+      }
+    }
+    
+    switch(action) {
+      case 'login': return handleLogin(params);
+      case 'logout': return handleLogout(params);
+      case 'verify-session': return handleVerifySession(params);
+      case 'getOrders': return handleGetOrders(params);
+      case 'getOrderById': return handleGetOrderById(params);
+      case 'getOrdersByUserId': return handleGetOrdersByUserId(params);
+      case 'createOrder': return handleCreateOrder(params);
+      case 'updateOrder': return handleUpdateOrder(params);
+      case 'deleteOrder': return handleDeleteOrder(params);
+      case 'uploadFile': return handleUploadFile(params);
+      case 'getFiles': return handleGetFiles(params);
+      case 'deleteFile': return handleDeleteFile(params);
+      case 'getDownloadUrl': return handleGetDownloadUrl(params);
+      case 'generateClaimCode': return handleGenerateClaimCode(params);
+      case 'validateClaim': return handleValidateClaim(params);
+      case 'getClaimStatus': return handleGetClaimStatus(params);
+      case 'getAdmins': return handleGetAdmins(params);
+      case 'createAdmin': return handleCreateAdmin(params);
+      case 'updateAdmin': return handleUpdateAdmin(params);
+      case 'deleteAdmin': return handleDeleteAdmin(params);
+      case 'getStatistics': return handleGetStatistics(params);
+      case 'getRecentOrders': return handleGetRecentOrders(params);
+      case 'getActivityLogs': return handleGetActivityLogs(params);
+      case 'getSettings': return handleGetSettings(params);
+      case 'updateSettings': return handleUpdateSettings(params);
+      default:
+        return { success: false, message: 'Unknown action: ' + action };
+    }
+  } catch (error) {
+    Logger.log('Error in routeRequest: ' + error.toString());
+    return { success: false, message: error.toString() };
+  }
+}
+
+
+// ═══════════════════════════════════════════════════════════════════
+// SELESAI! Copy kode di atas ke Google Apps Script
+// Ganti dari function doGet sampai akhir file
+// ═══════════════════════════════════════════════════════════════════
