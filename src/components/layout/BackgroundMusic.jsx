@@ -33,8 +33,13 @@ const BackgroundMusic = () => {
   useEffect(() => {
     if (!audioRef.current || !musicUrl || !musicEnabled) return
 
+    // Reset audio element jika URL berubah
+    audioRef.current.load()
+
     if (userInteracted) {
-      audioRef.current.play().catch(() => {})
+      audioRef.current.play().catch((err) => {
+        console.error('Autoplay failed:', err)
+      })
       setIsPlaying(true)
     }
   }, [musicUrl, musicEnabled, userInteracted])
@@ -46,7 +51,11 @@ const BackgroundMusic = () => {
       audioRef.current.pause()
       setIsPlaying(false)
     } else {
-      audioRef.current.play().catch(() => {})
+      // Set volume saat play
+      audioRef.current.volume = 0.3
+      audioRef.current.play().catch((err) => {
+        console.error('Play failed:', err)
+      })
       setIsPlaying(true)
     }
   }
@@ -60,9 +69,10 @@ const BackgroundMusic = () => {
         src={musicUrl}
         loop
         preload="auto"
-        volume={0.3}
+        crossOrigin="anonymous"
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
+        onError={(e) => console.error('Audio error:', e)}
       />
 
       {/* Floating Music Control */}

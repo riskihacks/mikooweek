@@ -790,12 +790,20 @@ function handleGetSettings() {
   getRowsAsObjects(getSheet(getConfig().SHEETS.SETTINGS)).forEach(function (s) { 
     let value = s.setting_value;
     
-    // Jika file ada di Drive, convert ke URL download
+    // Jika file ada di Drive, convert ke URL download yang bisa diplay
     if (typeof value === 'string' && value.startsWith('drive:')) {
       const fileId = value.slice(6);
       try {
         const file = DriveApp.getFileById(fileId);
-        value = 'https://drive.google.com/uc?export=download&id=' + fileId;
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        // Gunakan URL yang bisa di-embed untuk audio/video
+        const mimeType = file.getMimeType();
+        if (mimeType && (mimeType.startsWith('audio/') || mimeType.startsWith('video/'))) {
+          value = 'https://drive.google.com/uc?export=download&id=' + fileId;
+        } else {
+          // Untuk gambar gunakan thumbnail atau direct link
+          value = 'https://drive.google.com/uc?export=view&id=' + fileId;
+        }
       } catch (e) {
         Logger.log('File tidak ditemukan: ' + fileId);
         value = ''; // File hilang dari Drive
