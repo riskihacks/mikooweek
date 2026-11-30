@@ -131,6 +131,15 @@ const PaymentProofs = () => {
 
   return (
     <div className="space-y-6">
+      {/* Hidden file input */}
+      <input
+        type="file"
+        accept=".jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp"
+        onChange={handleUpload}
+        className="hidden"
+        id="payment-proof-upload"
+      />
+
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-3">
@@ -141,19 +150,13 @@ const PaymentProofs = () => {
             Riwayat screenshot bukti pembayaran dari client
           </p>
         </div>
-        <label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleUpload}
-            className="hidden"
-            disabled={uploading}
-          />
-          <Button disabled={uploading}>
-            <Upload className="w-4 h-4 mr-2" />
-            {uploading ? 'Uploading...' : 'Upload Bukti'}
-          </Button>
-        </label>
+        <Button 
+          disabled={uploading}
+          onClick={() => document.getElementById('payment-proof-upload').click()}
+        >
+          <Upload className="w-4 h-4 mr-2" />
+          {uploading ? 'Uploading...' : 'Upload Bukti'}
+        </Button>
       </div>
 
       {/* Search */}
@@ -179,19 +182,13 @@ const PaymentProofs = () => {
           description={searchQuery ? 'Coba kata kunci lain' : 'Upload bukti transfer pertama Anda'}
           action={
             !searchQuery && (
-              <label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleUpload}
-                  className="hidden"
-                  disabled={uploading}
-                />
-                <Button disabled={uploading}>
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload Bukti Transfer
-                </Button>
-              </label>
+              <Button 
+                disabled={uploading}
+                onClick={() => document.getElementById('payment-proof-upload').click()}
+              >
+                <Upload className="w-4 h-4 mr-2" />
+                Upload Bukti Transfer
+              </Button>
             )
           }
         />

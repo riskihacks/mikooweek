@@ -121,6 +121,15 @@ const MusicUploader = () => {
         )}
       </div>
 
+      {/* Input file tersembunyi dengan ref */}
+      <input
+        type="file"
+        accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg"
+        onChange={handleUpload}
+        className="hidden"
+        id="music-upload-input"
+      />
+
       {music ? (
         <div className="space-y-3">
           <div className="rounded-xl bg-[#f4f7fb] dark:bg-white/5 p-4">
@@ -131,52 +140,42 @@ const MusicUploader = () => {
           </div>
           
           <div className="flex gap-2">
-            <label className="flex-1">
-              <input
-                type="file"
-                accept="audio/*"
-                onChange={handleUpload}
-                className="hidden"
-                disabled={uploading}
-              />
-              <Button variant="outline" className="w-full" disabled={uploading}>
-                <Upload className="w-4 h-4 mr-2" />
-                {uploading ? 'Uploading...' : 'Ganti Music'}
-              </Button>
-            </label>
-            <Button variant="danger" onClick={removeMusic}>
+            <Button 
+              variant="outline" 
+              className="flex-1" 
+              disabled={uploading}
+              onClick={() => document.getElementById('music-upload-input').click()}
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              {uploading ? 'Uploading...' : 'Ganti Music'}
+            </Button>
+            <Button variant="danger" onClick={removeMusic} disabled={uploading}>
               <X className="w-4 h-4 mr-2" />
               Hapus
             </Button>
           </div>
         </div>
       ) : (
-        <div>
-          <label className="block">
-            <input
-              type="file"
-              accept="audio/*"
-              onChange={handleUpload}
-              className="hidden"
-              disabled={uploading}
-            />
-            <div className="border-2 border-dashed border-gray-300 dark:border-white/10 rounded-xl p-8 text-center hover:border-primary-500 transition-colors cursor-pointer">
-              {uploading ? (
-                <LoadingSpinner />
-              ) : (
-                <>
-                  <Upload className="w-12 h-12 mx-auto mb-3 text-gray-400" />
-                  <p className="font-semibold text-gray-900 dark:text-white mb-1">
-                    Upload Music (MP3)
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Klik untuk pilih file atau drag & drop (Max 10MB)
-                  </p>
-                </>
-              )}
-            </div>
-          </label>
-        </div>
+        <label 
+          htmlFor="music-upload-input"
+          className="block cursor-pointer"
+        >
+          <div className="border-2 border-dashed border-gray-300 dark:border-white/10 rounded-xl p-8 text-center hover:border-primary-500 transition-colors">
+            {uploading ? (
+              <LoadingSpinner />
+            ) : (
+              <>
+                <Upload className="w-12 h-12 mx-auto mb-3 text-gray-400" />
+                <p className="font-semibold text-gray-900 dark:text-white mb-1">
+                  Upload Music (MP3)
+                </p>
+                <p className="text-sm text-gray-500">
+                  Klik untuk pilih file MP3 (Max 10MB)
+                </p>
+              </>
+            )}
+          </div>
+        </label>
       )}
 
       <div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 p-4 text-sm">
